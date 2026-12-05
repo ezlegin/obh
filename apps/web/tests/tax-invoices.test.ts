@@ -52,13 +52,16 @@ test("a sale without a buyer is a type-2 invoice with no buyer fields", () => {
   )
 })
 
-test("a sale sent on a later Tehran day goes as a late invoice", () => {
-  // 2026-11-19 23:00 Tehran is still the sale's day; 00:30 the next day is not.
-  const sameDay = buildKisanInvoice({ ...base, buyer: null, sentAt: new Date("2026-11-19T19:30:00Z") })
-  assert.equal("invoiceSecondDate" in sameDay, false)
-  const late = buildKisanInvoice({ ...base, buyer: null, sentAt: new Date("2026-11-19T21:00:00Z") })
-  assert.equal(late.invoiceSecondDate, "2026-11-19T21:00:00.000Z")
+test("a sale sent more than 15 days later goes as a late invoice", () => {
+  const inTime = buildKisanInvoice({ ...base, buyer: null, sentAt: new Date("2026-12-04T10:00:00Z") })
+  assert.equal("invoiceSecondDate" in inTime, false)
+  assert.equal("submissionRule" in inTime, false)
+  const late = buildKisanInvoice({ ...base, buyer: null, sentAt: new Date("2026-12-04T11:00:00Z") })
+  assert.equal(late.invoiceSecondDate, "2026-12-04T11:00:00.000Z")
+  assert.equal(late.submissionRule, 1)
   assert.equal(late.invoiceDate, "2026-11-19T10:30:00.000Z")
+  const overridden = buildKisanInvoice({ ...base, buyer: null, sentAt: new Date("2026-12-04T11:00:00Z"), late: false })
+  assert.equal("invoiceSecondDate" in overridden, false)
 })
 
 test("a company buyer makes a type-1 invoice with its شناسه ملی as economic code", () => {

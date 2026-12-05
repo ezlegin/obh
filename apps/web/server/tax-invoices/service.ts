@@ -6,6 +6,7 @@ import { getDb } from "@/lib/db/client"
 import type { Prisma } from "@/lib/generated/prisma/client"
 import {
   buildKisanInvoice,
+  isLateInvoice,
   KISAN_STATUS_LABELS,
   STUFF_ID_PATTERN,
   TAX_ERROR_LABELS,
@@ -242,7 +243,7 @@ function messageOf(error: unknown) {
 
 // ── Sending ─────────────────────────────────────────────────────────────
 
-function payloadFor(invoice: InvoiceWithPayment) {
+function payloadFor(invoice: InvoiceWithPayment, now: Date, late?: boolean) {
   const { payment } = invoice
   const service = payment.service
   if (!service?.taxStuffId) {
@@ -268,20 +269,26 @@ function payloadFor(invoice: InvoiceWithPayment) {
       buyer: buyer ? buyerInput(buyer) : null,
       // Kisan edits an invoice it already holds instead of taking a second one.
       isUpdate: invoice.trackingId !== null,
-      sentAt: new Date(),
+      sentAt: now,
+      late,
     }),
   }
 }
 
-/** Sends these invoices to Kisan and records each answer. */
-async function sendBatch(invoices: InvoiceWithPayment[]) {
+/**
+ * Sends these invoices to Kisan and records each answer. `late` overrides
+ * the late-invoice rule per invoice id: an invoice Kisan refused only for
+ * judging it late (or not) the other way is resent once, flipped.
+ */
+async function sendBatch(invoices: InvoiceWithPayment[], late?: Map<string, boolean>) {
   const db = getDb()
   const now = new Date()
   const ready: Array<{ invoice: InvoiceWithPayment; payload: unknown }> = []
+  const flip = new Map<string, boolean>()
   let failed = 0
 
   for (const invoice of invoices) {
-    const built = payloadFor(invoice)
+    const built = payloadFor(invoice, now, late?.get(invoice.id))
     if ("error" in built) {
       await db.taxInvoice.update({
         where: { id: invoice.id },
@@ -323,7 +330,7 @@ async function sendBatch(invoices: InvoiceWithPayment[]) {
           status: "SENT",
           kisanStatus: status,
           trackingId: kisanText(kisanField(row, "trakingId", "trackingId")) || invoice.trackingId,
-          taxId: kisanText(kisanField(row, "taxSerialNumber")) || null,
+          taxId: kisanText(kisanField(row, "taxSerialNumber")) || invoice.taxId,
           lastError: null,
           sentAt: now,
           checkedAt: now,
@@ -340,6 +347,10 @@ async function sendBatch(invoices: InvoiceWithPayment[]) {
     } else {
       const title = kisanText(kisanField(row, "title"))
       const description = kisanText(kisanField(row, "description"))
+      if (!late && /^invoiceseconddate$/i.test(title) && invoice.payment.completedAt) {
+        flip.set(invoice.id, !isLateInvoice(invoice.payment.completedAt, now))
+        continue
+      }
       await db.taxInvoice.update({
         where: { id: invoice.id },
         data: {
@@ -354,6 +365,14 @@ async function sendBatch(invoices: InvoiceWithPayment[]) {
       })
       failed++
     }
+  }
+  if (flip.size > 0) {
+    const retried = await sendBatch(
+      ready.map((item) => item.invoice).filter((invoice) => flip.has(invoice.id)),
+      flip
+    )
+    sent += retried.sent
+    failed += retried.failed
   }
   return { sent, failed }
 }

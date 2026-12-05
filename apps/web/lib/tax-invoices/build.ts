@@ -52,11 +52,27 @@ export type InvoiceInput = {
   /** True when Kisan already holds this invoice and should edit it. */
   isUpdate: boolean
   /**
-   * When it is sent. A sale sent on a later Tehran day than it was paid goes
-   * as a late invoice, with this as «تاریخ ثبت صورتحساب» (invoiceSecondDate),
-   * which Kisan requires then and which may not be in the future.
+   * When it is sent. A late invoice (`isLateInvoice`) carries this as
+   * «تاریخ ثبت صورتحساب» (invoiceSecondDate), which Kisan requires then,
+   * refuses otherwise, and which may not be in the future; and «قاعده ارسال
+   * صورتحساب» 1: sent late under Article 9, exempt from the concealment
+   * penalty (owner's decision, 2026-12-05).
    */
   sentAt?: Date
+  /** Overrides `isLateInvoice` (a resend after Kisan judged it the other way). */
+  late?: boolean
+}
+
+/**
+ * Kisan takes a sale without a registration date while it is within the
+ * tax system's allowed period, about 15 days (first real sends, 2026-12-05:
+ * 15 d 6 h old was within, 15 d 17 h old was late). The exact edge is
+ * Kisan's, so a sale it judges the other way is resent once (service.ts).
+ */
+export const LATE_AFTER_MS = 15 * 24 * 60 * 60 * 1000
+
+export function isLateInvoice(paidAt: Date, sentAt: Date) {
+  return sentAt.getTime() - paidAt.getTime() > LATE_AFTER_MS
 }
 
 const tehranTime = new Intl.DateTimeFormat("en-GB", {
@@ -66,8 +82,6 @@ const tehranTime = new Intl.DateTimeFormat("en-GB", {
   second: "2-digit",
   hourCycle: "h23",
 })
-
-const tehranDay = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Tehran" })
 
 function splitName(name: string) {
   const parts = name.trim().split(/\s+/)
@@ -98,8 +112,8 @@ export function buildKisanInvoice(input: InvoiceInput) {
     invoiceNumber: String(input.number),
     invoiceDate: input.paidAt.toISOString(),
     invoiceTime: tehranTime.format(input.paidAt),
-    ...(input.sentAt && tehranDay.format(input.sentAt) > tehranDay.format(input.paidAt)
-      ? { invoiceSecondDate: input.sentAt.toISOString() }
+    ...(input.sentAt && (input.late ?? isLateInvoice(input.paidAt, input.sentAt))
+      ? { invoiceSecondDate: input.sentAt.toISOString(), submissionRule: 1 }
       : {}),
     invoicePattern: 1,
     invoiceType: input.buyer ? 1 : 2,
