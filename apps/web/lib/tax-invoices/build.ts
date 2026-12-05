@@ -51,6 +51,12 @@ export type InvoiceInput = {
   buyer: InvoiceBuyerInput | null
   /** True when Kisan already holds this invoice and should edit it. */
   isUpdate: boolean
+  /**
+   * When it is sent. A sale sent on a later Tehran day than it was paid goes
+   * as a late invoice, with this as «تاریخ ثبت صورتحساب» (invoiceSecondDate),
+   * which Kisan requires then and which may not be in the future.
+   */
+  sentAt?: Date
 }
 
 const tehranTime = new Intl.DateTimeFormat("en-GB", {
@@ -60,6 +66,8 @@ const tehranTime = new Intl.DateTimeFormat("en-GB", {
   second: "2-digit",
   hourCycle: "h23",
 })
+
+const tehranDay = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Tehran" })
 
 function splitName(name: string) {
   const parts = name.trim().split(/\s+/)
@@ -90,11 +98,14 @@ export function buildKisanInvoice(input: InvoiceInput) {
     invoiceNumber: String(input.number),
     invoiceDate: input.paidAt.toISOString(),
     invoiceTime: tehranTime.format(input.paidAt),
+    ...(input.sentAt && tehranDay.format(input.sentAt) > tehranDay.format(input.paidAt)
+      ? { invoiceSecondDate: input.sentAt.toISOString() }
+      : {}),
     invoicePattern: 1,
     invoiceType: input.buyer ? 1 : 2,
     invoiceSubject: 1,
     paymentType: 1,
-    creditPaymentAmount: 0,
+    ...(input.buyer ? { creditPaymentAmount: 0 } : {}),
     referenceTaxSerialNumber: null,
     uniqueId: input.uniqueId,
     ...(input.buyer ? buyerFields(input.buyer) : {}),
@@ -113,19 +124,26 @@ export function buildKisanInvoice(input: InvoiceInput) {
         taxPercent: input.vatPercent,
       },
     ],
-    invoicePayments: [
-      {
-        paymentMethod: PAYMENT_GATEWAY,
-        paymentAmount: Number(total),
-        paymentDate: input.paidAt.toISOString(),
-      },
-    ],
+    // Kisan refuses payment lines on a type-2 invoice (pattern 21 sample).
+    ...(input.buyer
+      ? {
+          invoicePayments: [
+            {
+              paymentMethod: PAYMENT_GATEWAY,
+              paymentAmount: Number(total),
+              paymentDate: input.paidAt.toISOString(),
+            },
+          ],
+        }
+      : {}),
   }
 }
 
 /** Kisan's invoice statuses (its list 7). */
 export const KISAN_STATUS_LABELS: Record<number, string> = {
-  1: "Rejected: service id not registered at Kisan",
+  // Kisan uses 1 for any rejected field (its message says which), not only
+  // an unknown service id.
+  1: "Rejected by Kisan",
   2: "Rejected: duplicate invoice",
   3: "Accepted by Kisan",
   4: "Seller confirmation withdrawn",

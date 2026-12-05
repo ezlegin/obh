@@ -40,16 +40,25 @@ test("a sale without a buyer is a type-2 invoice with no buyer fields", () => {
   assert.equal(invoice.invoiceNumber, "42")
   assert.equal(invoice.invoiceTime, "14:00:00")
   assert.equal("buyerNationalCode" in invoice, false)
+  assert.equal("invoicePayments" in invoice, false)
+  assert.equal("creditPaymentAmount" in invoice, false)
   assert.deepEqual(
     {
       commodityCode: invoice.invoiceItems[0]?.commodityCode,
       unitPrice: invoice.invoiceItems[0]?.unitPrice,
       taxPercent: invoice.invoiceItems[0]?.taxPercent,
-      paid: invoice.invoicePayments[0]?.paymentAmount,
-      method: invoice.invoicePayments[0]?.paymentMethod,
     },
-    { commodityCode: "2330001423071", unitPrice: 1_000_000, taxPercent: 10, paid: 1_100_000, method: 5 }
+    { commodityCode: "2330001423071", unitPrice: 1_000_000, taxPercent: 10 }
   )
+})
+
+test("a sale sent on a later Tehran day goes as a late invoice", () => {
+  // 2026-11-19 23:00 Tehran is still the sale's day; 00:30 the next day is not.
+  const sameDay = buildKisanInvoice({ ...base, buyer: null, sentAt: new Date("2026-11-19T19:30:00Z") })
+  assert.equal("invoiceSecondDate" in sameDay, false)
+  const late = buildKisanInvoice({ ...base, buyer: null, sentAt: new Date("2026-11-19T21:00:00Z") })
+  assert.equal(late.invoiceSecondDate, "2026-11-19T21:00:00.000Z")
+  assert.equal(late.invoiceDate, "2026-11-19T10:30:00.000Z")
 })
 
 test("a company buyer makes a type-1 invoice with its شناسه ملی as economic code", () => {
@@ -68,6 +77,8 @@ test("a company buyer makes a type-1 invoice with its شناسه ملی as econo
   assert.equal(invoice.buyerType, 2)
   assert.equal(invoice.buyerCompanyName, "شرکت نمونه")
   assert.equal(invoice.buyerEconomicCode, "10101234567")
+  assert.equal(invoice.invoicePayments?.[0]?.paymentAmount, 1_100_000)
+  assert.equal(invoice.invoicePayments?.[0]?.paymentMethod, 5)
 })
 
 test("a person buyer is split into first and last name", () => {

@@ -268,6 +268,7 @@ function payloadFor(invoice: InvoiceWithPayment) {
       buyer: buyer ? buyerInput(buyer) : null,
       // Kisan edits an invoice it already holds instead of taking a second one.
       isUpdate: invoice.trackingId !== null,
+      sentAt: new Date(),
     }),
   }
 }
