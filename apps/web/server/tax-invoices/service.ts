@@ -14,6 +14,7 @@ import {
 import { tehranStartOfDay, vatRateOn } from "@/lib/vat/rules"
 import { formatDateOnly, todayDateOnlyInTehran } from "@/server/accounting/dates"
 import { DomainError } from "@/server/errors"
+import { notMarketplaceSale } from "@/server/finance/provider-accounts"
 import {
   inquireInvoices,
   isKisanConfigured,
@@ -50,6 +51,8 @@ const KISAN_DUPLICATE = 2
 const KISAN_DONE = 14
 const KISAN_REVOKED = 17
 const KISAN_NEEDS_REVIEW = 18
+// Inquiry only: "no invoice with this uniqueId".
+const KISAN_NOT_FOUND = -1
 
 const invoiceInclude = {
   payment: {
@@ -81,6 +84,8 @@ function liveSalesFrom(start: Date): Prisma.PaymentWhereInput {
     status: "COMPLETED",
     direction: "INCOMING",
     completedAt: { gte: start },
+    // Invoiced to the marketplace monthly, not per sale.
+    ...notMarketplaceSale,
   }
 }
 
@@ -390,7 +395,9 @@ async function checkBatch(
       (rows.length === invoices.length ? rows[index] : undefined)
     const status = Number(kisanField(row, "status"))
 
-    if (!row || !Number.isFinite(status)) {
+    // Kisan answers an unknown uniqueId with a row of status -1 (and an
+    // all-zero trackingId), not by leaving it out.
+    if (!row || !Number.isFinite(status) || status === KISAN_NOT_FOUND) {
       await db.taxInvoice.update({
         where: { id: invoice.id },
         data:
@@ -625,6 +632,7 @@ async function findOrderPayment(serviceId: string, orderId: string) {
       serviceId,
       status: "COMPLETED",
       OR: [{ externalOrderId: orderId }, { externalOrderId: { startsWith: `${orderId}~` } }],
+      ...notMarketplaceSale,
     },
     orderBy: { completedAt: "desc" },
     select: { id: true, environment: true, completedAt: true },

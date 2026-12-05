@@ -1,5 +1,6 @@
 import "server-only"
 
+import type { Prisma } from "@/lib/generated/prisma/client"
 import { getDb } from "@/lib/db/client"
 
 type GatewayDefinition = {
@@ -38,7 +39,26 @@ const GATEWAYS: Record<string, GatewayDefinition> = {
       "Digipay Unified Payment Gateway. Installment (BNPL/credit), wallet, and card purchases.",
     institution: "Digipay UPG",
   },
+  bazaar: {
+    name: "Cafe Bazaar (in-app purchases)",
+    description:
+      "Cafe Bazaar in-app purchases. Bazaar sells to the buyer and settles the developer share plus its VAT monthly; the amount reported is that share with VAT, not the buyer's price.",
+    institution: "Cafe Bazaar (آوای همراه هوشمند هزاردستان)",
+  },
 }
+
+/**
+ * Marketplaces that sell to the buyer themselves. A service sells to the
+ * marketplace instead and invoices it once a month by hand (Bazaar: one
+ * type-1 invoice for the month's developer share, by the 21st), so their
+ * sales count for VAT and revenue but never get a per-sale tax invoice.
+ */
+export const MARKETPLACE_GATEWAYS = ["bazaar"]
+
+/** Payments not sold through a marketplace (see `MARKETPLACE_GATEWAYS`). */
+export const notMarketplaceSale = {
+  NOT: { provider: { is: { code: { in: MARKETPLACE_GATEWAYS } } } },
+} satisfies Prisma.PaymentWhereInput
 
 export function isKnownGateway(code: string) {
   return code in GATEWAYS

@@ -4,6 +4,7 @@ import { getDb } from "@/lib/db/client"
 import type { Prisma } from "@/lib/generated/prisma/client"
 import { KISAN_STATUS_LABELS } from "@/lib/tax-invoices/build"
 import { todayDateOnlyInTehran } from "@/server/accounting/dates"
+import { notMarketplaceSale } from "@/server/finance/provider-accounts"
 import { isKisanConfigured } from "@/server/tax-invoices/kisan"
 import { invoicingStartsAt } from "@/server/tax-invoices/service"
 
@@ -90,6 +91,7 @@ export async function getTaxInvoicesWorkspace(tab: TaxInvoiceTab): Promise<TaxIn
             direction: "INCOMING",
             completedAt: { gte: start },
             taxInvoices: { none: { status: { not: "CANCELLED" } } },
+            ...notMarketplaceSale,
           },
         })
       : Promise.resolve(0),
