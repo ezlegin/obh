@@ -1,0 +1,7 @@
+RewriteEngine On
+# Pass the Kisan token through (some hosts drop the Authorization header).
+RewriteCond %{HTTP:Authorization} .
+RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+# /kisan/<path> -> index.php?path=<path>
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteRule ^(.*)$ index.php?path=$1 [QSA,L]
