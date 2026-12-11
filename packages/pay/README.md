@@ -163,6 +163,11 @@ reaches it through Tcartt's seller app. So:
   `pending` on the return page. Tcartt POSTs to the same callback URL when it
   is paid, and `reconcile()` / `recheck()` ask Tcartt directly, so run
   `reconcile()` every minute or two while Tcartt is offered.
+* To keep the buyer on your own site, read `redirect.transfer` from
+  `pay.start()`: card number, holder, bank, IBAN, the exact Rial amount to
+  transfer, tracking code and deadline. Show them yourself and poll
+  `pay.recheck(reference)` until the payment is `completed`; `redirect.url`
+  (Tcartt's own page) stays available as a fallback.
 * No callback body is trusted; each one triggers `GET /api/v1/invoices/{id}`
   with your API key. The API needs Tcartt's Business plan or higher.
 

@@ -43,4 +43,5 @@ export type {
   PaymentGatewayAdapter,
   PaymentGatewayDescriptor,
   PaymentGatewayKind,
+  TransferInstructions,
 } from "./types.js"

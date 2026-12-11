@@ -37,6 +37,11 @@ function fakeTcartt() {
           base_price_toman: body.amount_toman,
           platform_fee_toman: 350,
           unique_amount_toman: body.amount_toman + 457,
+          card_number: "6037997225150961",
+          card_number_formatted: "\u20666037-9972-2515-0961\u2069",
+          card_holder: "افق برنامه هوشمند",
+          bank_name: "ملی",
+          sheba: "IR21 0170 0000 0022 1096 7080 06",
           expires_at: "2026-08-20T10:30:00",
           external_order_id: body.external_order_id,
         },
@@ -96,6 +101,15 @@ test("Tcartt opens an invoice in Toman with our callback as return and notify UR
   assert.deepEqual(redirect, {
     method: "GET",
     url: "https://tcartt.com/order/104?t=x",
+    transfer: {
+      cardNumber: "6037997225150961",
+      cardHolder: "افق برنامه هوشمند",
+      bankName: "ملی",
+      sheba: "IR210170000000221096708006",
+      amount: "504570",
+      trackingCode: "TCO-ABCD",
+      expiresAt: "2026-08-20T07:00:00.000Z",
+    },
   })
   assert.equal(payment.providerSessionId, "104")
   assert.equal(payment.providerReference, "TCO-ABCD")

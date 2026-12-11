@@ -82,6 +82,11 @@ type TcarttInvoice = {
   unique_amount_toman?: number | string
   amount_toman?: number | string
   external_order_id?: string
+  card_number?: string
+  card_number_formatted?: string
+  card_holder?: string
+  bank_name?: string
+  sheba?: string
   expires_at?: string
   paid_at?: string | null
 }
@@ -211,13 +216,35 @@ export const tcarttPaymentAdapter: PaymentGatewayAdapter = {
       )
     }
 
+    const expiresAt =
+      parseTehranTime(json.expires_at) ??
+      new Date(Date.now() + TCARTT_EXPIRES_MINUTES * 60_000)
+    // Digits only; the formatted value carries direction marks (U+2066/9).
+    const cardNumber = (
+      readString(json.card_number) ??
+      readString(json.card_number_formatted) ??
+      ""
+    ).replace(/\D/g, "")
+    const amount = tomanToRial(json.unique_amount_toman)
+    const transfer =
+      cardNumber.length === 16 && amount
+        ? {
+            cardNumber,
+            cardHolder: readString(json.card_holder),
+            bankName: readString(json.bank_name),
+            sheba: readString(json.sheba)?.replace(/\s/g, "") ?? null,
+            amount,
+            trackingCode: readString(json.tracking_code),
+            expiresAt: expiresAt.toISOString(),
+          }
+        : undefined
+
     return {
       providerSessionId: invoiceId,
       providerReference: readString(json.tracking_code),
       checkoutUrl: json.payment_url,
-      expiresAt:
-        parseTehranTime(json.expires_at) ??
-        new Date(Date.now() + TCARTT_EXPIRES_MINUTES * 60_000),
+      redirect: { method: "GET", url: json.payment_url, transfer },
+      expiresAt,
       resultCode: response.status,
       resultMessage: `Tcartt invoice ${invoiceId} opened; buyer pays ${readString(json.unique_amount_toman) ?? "?"} Toman.`,
     }

@@ -28,8 +28,32 @@ export type CheckoutSessionInput = {
  * redirect; Mellat (Behpardakht) needs an auto-submitted POST form.
  */
 export type CheckoutRedirect =
-  | { method: "GET"; url: string }
+  | {
+      method: "GET"
+      url: string
+      /**
+       * Card-to-card gateways (Tcartt): what the buyer must transfer, so a
+       * service can show it on its own page instead of redirecting. `url`
+       * stays the gateway's own payment page as a fallback.
+       */
+      transfer?: TransferInstructions
+    }
   | { method: "POST"; url: string; fields: Record<string, string> }
+
+/** One card-to-card transfer the buyer must make, exactly as the gateway expects it. */
+export type TransferInstructions = {
+  /** 16 digits, no separators. */
+  cardNumber: string
+  cardHolder: string | null
+  bankName: string | null
+  /** IBAN (`IR…`), when the gateway gives one. */
+  sheba: string | null
+  /** Exact amount to transfer, in whole Rials (base + fee + unique suffix). */
+  amount: string
+  trackingCode: string | null
+  /** ISO time after which the gateway no longer matches a transfer. */
+  expiresAt: string
+}
 
 export type CheckoutSession = {
   providerSessionId: string
