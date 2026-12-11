@@ -39,6 +39,12 @@ const GATEWAYS: Record<string, GatewayDefinition> = {
       "Digipay Unified Payment Gateway. Installment (BNPL/credit), wallet, and card purchases.",
     institution: "Digipay UPG",
   },
+  tcartt: {
+    name: "Tcartt (card-to-card)",
+    description:
+      "Card-to-card transfers to the company card, confirmed by Tcartt from the bank SMS. The buyer also pays Tcartt's fee and a few Toman that tell orders apart; the amount reported is the sale price.",
+    institution: "Tcartt (tcartt.com)",
+  },
   bazaar: {
     name: "Cafe Bazaar (in-app purchases)",
     description:

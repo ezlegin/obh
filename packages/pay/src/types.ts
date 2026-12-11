@@ -100,6 +100,12 @@ export type ParsedCallback = {
 export interface PaymentGatewayAdapter {
   readonly code: string
   readonly descriptor: PaymentGatewayDescriptor
+  /**
+   * True when the gateway can be asked about a payment at any time, without
+   * a callback first (Tcartt). `reconcile()` and `recheck()` then verify
+   * pending payments that never got a callback instead of expiring them.
+   */
+  readonly pollable?: boolean
   /** True when credentials are present in the environment. */
   isConfigured(): boolean
   createCheckoutSession(input: CheckoutSessionInput): Promise<CheckoutSession>

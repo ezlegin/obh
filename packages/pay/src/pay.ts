@@ -5,6 +5,7 @@ import {
   digipayPaymentAdapter,
   mellatPaymentAdapter,
   sadadPaymentAdapter,
+  tcarttPaymentAdapter,
   zarinpalPaymentAdapter,
 } from "./gateways/index.js"
 import { FinanceReporter, type ReporterOptions } from "./report.js"
@@ -27,6 +28,7 @@ const BUILT_IN_ADAPTERS: PaymentGatewayAdapter[] = [
   zarinpalPaymentAdapter,
   mellatPaymentAdapter,
   digipayPaymentAdapter,
+  tcarttPaymentAdapter,
 ]
 
 const INSTALLMENT_PURCHASE_TYPES = new Set(["BNPL", "CREDIT"])
@@ -514,6 +516,10 @@ export class Pay {
     })
   }
 
+  private isPollable(payment: PaymentRecord) {
+    return Boolean(this.adapters.get(payment.gateway)?.pollable)
+  }
+
   private async finish(
     payment: PaymentRecord,
     patch: Partial<PaymentRecord> & { status: PaymentStatus }
@@ -546,7 +552,11 @@ export class Pay {
    */
   async recheck(reference: string): Promise<PaymentRecord | null> {
     const payment = await this.store.findByReference(reference)
-    if (!payment || payment.status !== "pending" || !payment.callbackReceivedAt) {
+    if (
+      !payment ||
+      payment.status !== "pending" ||
+      (!payment.callbackReceivedAt && !this.isPollable(payment))
+    ) {
       return payment
     }
     return (await this.verify(payment)).payment
@@ -562,15 +572,21 @@ export class Pay {
     const cutoff = new Date(Date.now() - 2 * 60_000)
 
     for (const payment of await this.store.listPending(cutoff, limit)) {
-      if (payment.callbackReceivedAt) {
+      const age = Date.now() - payment.createdAt.getTime()
+      const pollable = this.isPollable(payment)
+
+      if (payment.callbackReceivedAt || pollable) {
         const result = await this.verify(payment)
         if (result.payment.status !== "pending") {
           summary.reverified += 1
         }
-        continue
+        // A pollable gateway decides expiry itself; give up on it only when
+        // it has not answered for twice the TTL.
+        if (!pollable || result.payment.status !== "pending" || age < 2 * this.pendingTtlMs) {
+          continue
+        }
       }
 
-      const age = Date.now() - payment.createdAt.getTime()
       if (age >= this.pendingTtlMs) {
         const expired = await this.store.transition(
           payment.reference,
