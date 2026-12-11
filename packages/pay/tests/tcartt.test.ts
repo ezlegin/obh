@@ -142,6 +142,36 @@ test("Tcartt rejects Rial amounts that are not whole Toman", async () => {
   )
 })
 
+test("Tcartt refuses amounts above the 15M Toman card-to-card cap", async () => {
+  const tcartt = fakeTcartt()
+  const { pay } = makePay()
+  await assert.rejects(
+    pay.start({
+      orderId: "o-big",
+      amount: "150000010",
+      gateway: "tcartt",
+      description: "big",
+    }),
+    /at most 150000000/
+  )
+  await assert.rejects(
+    tcarttPaymentAdapter.createCheckoutSession({
+      paymentReference: "PAY-2",
+      gatewayOrderId: "2",
+      serviceSlug: "demo",
+      amount: "150000010",
+      currency: "IRR",
+      description: "x",
+      returnUrl: null,
+      callbackUrl: "https://shop.example/cb",
+      metadata: {},
+    }),
+    /capped/
+  )
+  assert.equal(tcartt.calls.length, 0)
+  assert.equal(tcarttPaymentAdapter.descriptor.maxAmount, "150000000")
+})
+
 test("A Tcartt callback never completes a payment by itself; the invoice lookup does", async () => {
   const tcartt = fakeTcartt()
   const { pay } = makePay()

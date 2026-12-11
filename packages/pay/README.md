@@ -155,7 +155,7 @@ card registered in **your Tcartt panel** (the company card — set it there, it
 is never sent from code), and Tcartt marks the invoice paid when the bank SMS
 reaches it through Tcartt's seller app. So:
 
-* Amounts must be whole Toman (Rial amount a multiple of 10, at least 10,000 R).
+* Amounts must be whole Toman (Rial amount a multiple of 10, at least 10,000 R) and at most 150,000,000 R (`TCARTT_MAX_RIAL`): banks cap card-to-card at 15M Toman per card per day. The descriptor carries it as `maxAmount`, and `pay.start` refuses larger amounts.
 * The buyer pays a little more than the sale price (Tcartt's fee plus a few
   Toman that make the amount unique). The payment is recorded at the sale
   price; the paid amount and fee are in the verify metadata.

@@ -254,6 +254,13 @@ export class Pay {
         `${adapter.descriptor.name} requires at least ${min} Rials.`
       )
     }
+    const max = adapter.descriptor.maxAmount
+    if (max && BigInt(amount) > BigInt(max)) {
+      throw new PayError(
+        "INVALID_REQUEST",
+        `${adapter.descriptor.name} accepts at most ${max} Rials.`
+      )
+    }
     if (adapter.descriptor.requiresCustomerMobile && !input.customerMobile) {
       throw new PayError(
         "INVALID_REQUEST",

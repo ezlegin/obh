@@ -15,6 +15,11 @@ const TCARTT_TIMEOUT_MS = 15_000
 const TCARTT_EXPIRES_MINUTES = 30
 /** Tcartt's minimum invoice: 1,000 Toman. */
 const TCARTT_MIN_RIAL = 10_000n
+/**
+ * Iranian banks cap card-to-card transfers at 15,000,000 Toman per card per
+ * day, so a larger invoice could never be paid in one transfer.
+ */
+export const TCARTT_MAX_RIAL = 150_000_000n
 
 /**
  * Tcartt (tcartt.com) is not a Shaparak gateway. The buyer transfers the
@@ -152,6 +157,7 @@ export const tcarttPaymentAdapter: PaymentGatewayAdapter = {
     kind: "card",
     requiresCustomerMobile: false,
     minAmount: TCARTT_MIN_RIAL.toString(),
+    maxAmount: TCARTT_MAX_RIAL.toString(),
   },
   pollable: true,
 
@@ -179,6 +185,13 @@ export const tcarttPaymentAdapter: PaymentGatewayAdapter = {
       throw new PaymentProviderError(
         "INVALID_AMOUNT",
         "Tcartt works in whole Toman: the Rial amount must be a multiple of 10 and at least 10,000 R."
+      )
+    }
+
+    if (rial > TCARTT_MAX_RIAL) {
+      throw new PaymentProviderError(
+        "AMOUNT_ABOVE_LIMIT",
+        "Card-to-card transfers are capped at 15,000,000 Toman (150,000,000 R)."
       )
     }
 

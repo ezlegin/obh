@@ -100,6 +100,8 @@ export type PaymentGatewayDescriptor = {
   kind: PaymentGatewayKind
   requiresCustomerMobile: boolean
   minAmount: string | null
+  /** Largest amount in Rials the gateway accepts, when it has a cap. */
+  maxAmount?: string | null
 }
 
 /**
