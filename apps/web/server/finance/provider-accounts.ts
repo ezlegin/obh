@@ -39,6 +39,12 @@ const GATEWAYS: Record<string, GatewayDefinition> = {
       "Digipay Unified Payment Gateway. Installment (BNPL/credit), wallet, and card purchases.",
     institution: "Digipay UPG",
   },
+  cardtransfer: {
+    name: "Card to card (bank SMS)",
+    description:
+      "Card-to-card transfers to the company card, confirmed by the service itself from the bank's deposit SMS (Kavenegar webhook). The buyer pays a unique amount a few Toman under the price; the amount reported is what was transferred.",
+    institution: "Bank transfer (Shetab card-to-card)",
+  },
   tcartt: {
     name: "Tcartt (card-to-card)",
     description:
