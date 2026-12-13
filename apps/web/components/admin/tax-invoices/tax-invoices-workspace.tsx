@@ -244,6 +244,14 @@ export function TaxInvoicesWorkspace({ data }: { data: WorkspaceData }) {
         </p>
       ) : null}
 
+      {data.manualSales.count > 0 ? (
+        <p className="mt-3 text-[11px] text-muted-foreground">
+          {data.manualSales.count} card-to-card sale{data.manualSales.count === 1 ? "" : "s"} (
+          {Number(data.manualSales.amount).toLocaleString("en-US")} IRR) since invoicing started are
+          not sent to Kisan: register them in سامانه مودیان by hand.
+        </p>
+      ) : null}
+
       <div className="mt-4 overflow-x-auto rounded-2xl border border-border">
         <table className="w-full min-w-[56rem] text-xs">
           <caption className="sr-only">{TAB_LABELS[data.tab]} invoices</caption>

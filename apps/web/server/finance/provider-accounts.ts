@@ -67,9 +67,27 @@ const GATEWAYS: Record<string, GatewayDefinition> = {
  */
 export const MARKETPLACE_GATEWAYS = ["bazaar"]
 
-/** Payments not sold through a marketplace (see `MARKETPLACE_GATEWAYS`). */
+/**
+ * Gateways whose sales are registered in سامانه مودیان by hand, never through
+ * Kisan (owner, 2026-12-13): card-to-card into the CEO's business account,
+ * whose transactions are filed manually. They stay in the books; the tax
+ * invoices page lists them so none is missed (`manualTaxSales`).
+ */
+export const MANUAL_TAX_GATEWAYS = ["cardtransfer"]
+
+/**
+ * Sales that get a per-sale tax invoice through Kisan: not a marketplace sale
+ * (`MARKETPLACE_GATEWAYS`) and not filed by hand (`MANUAL_TAX_GATEWAYS`).
+ */
 export const notMarketplaceSale = {
-  NOT: { provider: { is: { code: { in: MARKETPLACE_GATEWAYS } } } },
+  NOT: {
+    provider: { is: { code: { in: [...MARKETPLACE_GATEWAYS, ...MANUAL_TAX_GATEWAYS] } } },
+  },
+} satisfies Prisma.PaymentWhereInput
+
+/** Sales to register in سامانه مودیان by hand (`MANUAL_TAX_GATEWAYS`). */
+export const manualTaxSale = {
+  provider: { is: { code: { in: MANUAL_TAX_GATEWAYS } } },
 } satisfies Prisma.PaymentWhereInput
 
 export function isKnownGateway(code: string) {

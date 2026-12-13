@@ -4,7 +4,7 @@ import { getDb } from "@/lib/db/client"
 import type { Prisma } from "@/lib/generated/prisma/client"
 import { KISAN_STATUS_LABELS } from "@/lib/tax-invoices/build"
 import { todayDateOnlyInTehran } from "@/server/accounting/dates"
-import { notMarketplaceSale } from "@/server/finance/provider-accounts"
+import { manualTaxSale, notMarketplaceSale } from "@/server/finance/provider-accounts"
 import { isKisanConfigured } from "@/server/tax-invoices/kisan"
 import { invoicingStartsAt } from "@/server/tax-invoices/service"
 
@@ -46,6 +46,8 @@ export type TaxInvoicesWorkspace = {
   counts: Record<TaxInvoiceTab, number>
   /** LIVE sales from the start date that have no invoice yet (mostly the 2-hour buyer wait). */
   waitingSales: number
+  /** LIVE sales from the start date filed in سامانه مودیان by hand (card-to-card), not via Kisan. */
+  manualSales: { count: number; amount: string }
   rows: TaxInvoiceRow[]
   services: Array<{
     id: string
@@ -59,7 +61,7 @@ export type TaxInvoicesWorkspace = {
 export async function getTaxInvoicesWorkspace(tab: TaxInvoiceTab): Promise<TaxInvoicesWorkspace> {
   const db = getDb()
   const start = await invoicingStartsAt()
-  const [counts, rows, services, waitingSales] = await Promise.all([
+  const [counts, rows, services, waitingSales, manual] = await Promise.all([
     Promise.all(TAX_INVOICE_TABS.map((key) => db.taxInvoice.count({ where: whereByTab[key] }))),
     db.taxInvoice.findMany({
       where: whereByTab[tab],
@@ -95,6 +97,19 @@ export async function getTaxInvoicesWorkspace(tab: TaxInvoiceTab): Promise<TaxIn
           },
         })
       : Promise.resolve(0),
+    start
+      ? db.payment.aggregate({
+          where: {
+            environment: "LIVE",
+            status: "COMPLETED",
+            direction: "INCOMING",
+            completedAt: { gte: start },
+            ...manualTaxSale,
+          },
+          _count: { _all: true },
+          _sum: { amount: true },
+        })
+      : Promise.resolve(null),
   ])
 
   return {
@@ -105,6 +120,10 @@ export async function getTaxInvoicesWorkspace(tab: TaxInvoiceTab): Promise<TaxIn
       TAX_INVOICE_TABS.map((key, index) => [key, counts[index]])
     ) as Record<TaxInvoiceTab, number>,
     waitingSales,
+    manualSales: {
+      count: manual?._count._all ?? 0,
+      amount: (manual?._sum.amount ?? 0).toFixed(0),
+    },
     rows: rows.map((row) => ({
       id: row.id,
       number: row.number,
