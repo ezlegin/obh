@@ -32,7 +32,7 @@ export type CheckoutRedirect =
       method: "GET"
       url: string
       /**
-       * Card-to-card gateways (Tcartt): what the buyer must transfer, so a
+       * Card-to-card gateways: what the buyer must transfer, so a
        * service can show it on its own page instead of redirecting. `url`
        * stays the gateway's own payment page as a fallback.
        */
@@ -128,7 +128,7 @@ export interface PaymentGatewayAdapter {
   readonly descriptor: PaymentGatewayDescriptor
   /**
    * True when the gateway can be asked about a payment at any time, without
-   * a callback first (Tcartt). `reconcile()` and `recheck()` then verify
+   * a callback first (card-to-card confirmed from the bank SMS). `reconcile()` and `recheck()` then verify
    * pending payments that never got a callback instead of expiring them.
    */
   readonly pollable?: boolean

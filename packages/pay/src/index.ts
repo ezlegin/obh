@@ -34,8 +34,6 @@ export {
   digipayPaymentAdapter,
   mellatPaymentAdapter,
   sadadPaymentAdapter,
-  TCARTT_MAX_RIAL,
-  tcarttPaymentAdapter,
   zarinpalPaymentAdapter,
 } from "./gateways/index.js"
 export { PaymentProviderError } from "./types.js"

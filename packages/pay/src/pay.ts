@@ -5,7 +5,6 @@ import {
   digipayPaymentAdapter,
   mellatPaymentAdapter,
   sadadPaymentAdapter,
-  tcarttPaymentAdapter,
   zarinpalPaymentAdapter,
 } from "./gateways/index.js"
 import { FinanceReporter, type ReporterOptions } from "./report.js"
@@ -28,7 +27,6 @@ const BUILT_IN_ADAPTERS: PaymentGatewayAdapter[] = [
   zarinpalPaymentAdapter,
   mellatPaymentAdapter,
   digipayPaymentAdapter,
-  tcarttPaymentAdapter,
 ]
 
 const INSTALLMENT_PURCHASE_TYPES = new Set(["BNPL", "CREDIT"])

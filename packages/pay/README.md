@@ -1,8 +1,7 @@
 # @obhco/pay
 
 Take payments inside your own service with Iranian gateways — **Sadad**,
-**Zarinpal**, **Mellat (Behpardakht)**, **Digipay** and **Tcartt**
-(card-to-card) — and report every
+**Zarinpal**, **Mellat (Behpardakht)** and **Digipay** — and report every
 payment to OBH for accounting, settlement tracking and reports.
 
 Each service uses **its own gateway terminal and credentials**. Money settles
@@ -80,7 +79,6 @@ Gateways are enabled by environment variables in **your** service:
 | Zarinpal | `ZARINPAL_MERCHANT_ID` (`ZARINPAL_SANDBOX=true` for the sandbox) |
 | Mellat | `BEHPARDAKHT_TERMINAL_ID`, `BEHPARDAKHT_USERNAME`, `BEHPARDAKHT_PASSWORD` (+ `BEHPARDAKHT_RELAY_URL`, `BEHPARDAKHT_RELAY_SECRET`, `BEHPARDAKHT_CALLBACK_URL`) |
 | Digipay | `DIGIPAY_USERNAME`, `DIGIPAY_PASSWORD`, and `DIGIPAY_AUTHORIZATION` or `DIGIPAY_CLIENT_ID` + `DIGIPAY_CLIENT_SECRET` (+ `DIGIPAY_BASE_URL`) |
-| Tcartt | `TCARTT_API_KEY` (+ `TCARTT_BASE_URL` to call it through a relay) |
 
 Finance reporting to OBH:
 
@@ -148,28 +146,20 @@ records the result and sends the customer back to `returnUrl` with
 > payment with `pay.get(reference)` and fulfil the order only if
 > `status === "completed"`.
 
-### Tcartt (card-to-card)
+### Your own gateway (e.g. card-to-card)
 
-Tcartt is not a bank gateway: the buyer transfers money card-to-card to the
-card registered in **your Tcartt panel** (the company card — set it there, it
-is never sent from code), and Tcartt marks the invoice paid when the bank SMS
-reaches it through Tcartt's seller app. So:
+Pass an adapter object in `gateways` next to the built-in codes. Two optional
+features help gateways that are not a bank page:
 
-* Amounts must be whole Toman (Rial amount a multiple of 10, at least 10,000 R) and at most 150,000,000 R (`TCARTT_MAX_RIAL`): banks cap card-to-card at 15M Toman per card per day. The descriptor carries it as `maxAmount`, and `pay.start` refuses larger amounts.
-* The buyer pays a little more than the sale price (Tcartt's fee plus a few
-  Toman that make the amount unique). The payment is recorded at the sale
-  price; the paid amount and fee are in the verify metadata.
-* Confirmation can arrive after the buyer is back, so a payment can still be
-  `pending` on the return page. Tcartt POSTs to the same callback URL when it
-  is paid, and `reconcile()` / `recheck()` ask Tcartt directly, so run
-  `reconcile()` every minute or two while Tcartt is offered.
-* To keep the buyer on your own site, read `redirect.transfer` from
-  `pay.start()`: card number, holder, bank, IBAN, the exact Rial amount to
-  transfer, tracking code and deadline. Show them yourself and poll
-  `pay.recheck(reference)` until the payment is `completed`; `redirect.url`
-  (Tcartt's own page) stays available as a fallback.
-* No callback body is trusted; each one triggers `GET /api/v1/invoices/{id}`
-  with your API key. The API needs Tcartt's Business plan or higher.
+* `pollable: true`: `recheck()` and `reconcile()` verify a pending payment
+  without waiting for a callback (and expire it only after twice the TTL), for
+  gateways confirmed later, such as a card-to-card transfer matched from the
+  bank SMS.
+* `redirect.transfer` on a GET redirect: what the buyer must transfer (card
+  number, holder, bank, IBAN, exact Rial amount, tracking code, deadline), so
+  the service shows it on its own page and polls `pay.recheck(reference)`.
+* `descriptor.maxAmount`: the most the gateway accepts; `pay.start` refuses
+  more (banks cap card-to-card at 15M Toman per card per day).
 
 ## 5. Keep it healthy
 

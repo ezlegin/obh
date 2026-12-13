@@ -1,7 +1,7 @@
 {
   "name": "@obhco/pay",
-  "version": "0.3.1",
-  "description": "Drop-in Iranian payment gateways (Sadad, Zarinpal, Mellat, Digipay, Tcartt) for any service, with automatic finance reporting to OBH.",
+  "version": "0.4.0",
+  "description": "Drop-in Iranian payment gateways (Sadad, Zarinpal, Mellat, Digipay) for any service, with automatic finance reporting to OBH.",
   "license": "UNLICENSED",
   "type": "module",
   "sideEffects": false,

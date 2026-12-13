@@ -45,12 +45,6 @@ const GATEWAYS: Record<string, GatewayDefinition> = {
       "Card-to-card transfers to the company card, confirmed by the service itself from the bank's deposit SMS (Kavenegar webhook). The buyer pays a unique amount a few Toman under the price; the amount reported is what was transferred.",
     institution: "Bank transfer (Shetab card-to-card)",
   },
-  tcartt: {
-    name: "Tcartt (card-to-card)",
-    description:
-      "Card-to-card transfers to the company card, confirmed by Tcartt from the bank SMS. The buyer also pays Tcartt's fee and a few Toman that tell orders apart; the amount reported is the sale price.",
-    institution: "Tcartt (tcartt.com)",
-  },
   bazaar: {
     name: "Cafe Bazaar (in-app purchases)",
     description:
