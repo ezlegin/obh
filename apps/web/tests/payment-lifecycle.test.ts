@@ -22,12 +22,7 @@ test("pending payments can reach each supported terminal state", () => {
 })
 
 test("terminal payment states cannot transition again", () => {
-  for (const terminal of [
-    "COMPLETED",
-    "FAILED",
-    "CANCELLED",
-    "EXPIRED",
-  ] as const) {
+  for (const terminal of ["COMPLETED", "FAILED", "CANCELLED"] as const) {
     assert.equal(isTerminalPaymentStatus(terminal), true)
 
     for (const target of [
@@ -39,6 +34,15 @@ test("terminal payment states cannot transition again", () => {
       assert.equal(canTransitionPayment(terminal, target), false)
     }
   }
+})
+
+test("an expired payment can only be completed late", () => {
+  assert.equal(canTransitionPayment("EXPIRED", "COMPLETED"), true)
+  for (const target of ["PENDING", "FAILED", "CANCELLED", "EXPIRED"] as const) {
+    assert.equal(canTransitionPayment("EXPIRED", target), false)
+  }
+  // An old "expired" report arriving late never undoes the confirmation.
+  assert.equal(canTransitionPayment("COMPLETED", "EXPIRED"), false)
 })
 
 test("invalid lifecycle transitions throw a typed error", () => {

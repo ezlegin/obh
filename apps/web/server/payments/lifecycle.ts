@@ -9,7 +9,9 @@ const allowedTransitions: Record<
   COMPLETED: [],
   FAILED: [],
   CANCELLED: [],
-  EXPIRED: [],
+  // An expired card-to-card payment can still be confirmed by the service once
+  // the transfer is found. Nothing else leaves a final state.
+  EXPIRED: ["COMPLETED"],
 }
 
 export const PAYMENT_EVENT_TYPES = {

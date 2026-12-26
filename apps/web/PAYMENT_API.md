@@ -85,7 +85,8 @@ A snapshot is the **full state of one attempt**, upserted by
 | New reference | Payment created (`201`), settlement account for that service and gateway created on first use |
 | Same status again | No change (`200`) |
 | `pending` → final status | Payment updated, verification and event recorded (`200`) |
-| Final payment, different status | `409 STATE_CONFLICT` |
+| `expired` → `completed` (confirmed late) | Payment updated, verification and event recorded (`200`) |
+| Any other change to a final payment | `409 STATE_CONFLICT` |
 | Same reference, different amount | `409 AMOUNT_CONFLICT` |
 | Retry of an order | New `reference` with `attempt` ≥ 2; stored as `externalOrderId` `<orderId>~<attempt>` |
 

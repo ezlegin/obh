@@ -88,7 +88,8 @@ function mutableFields(snapshot: PaymentSnapshotInput) {
  *
  * The snapshot is the full state, so replays are harmless: an identical
  * snapshot changes nothing, a later status moves a pending payment forward,
- * and a conflicting report for an already-final payment is rejected.
+ * an expired payment may still be completed (confirmed late), and any other
+ * conflicting report for an already-final payment is rejected.
  */
 export async function ingestPaymentSnapshot(
   auth: ServiceAuthContext,
